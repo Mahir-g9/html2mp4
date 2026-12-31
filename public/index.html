@@ -39,6 +39,8 @@ function update() {
 }
 for (const i of ["q","fps","sec"]) $(i).oninput = update;
 update();
+try { $("key").value = localStorage.getItem("key") || ""; } catch {}
+$("key").oninput = () => { try { localStorage.setItem("key", $("key").value); } catch {} };
 $("go").onclick = async () => {
   $("go").disabled = true; $("load").hidden = false; $("msg").textContent = "Starting browser…"; $("bar").value = 0;
   const stop = m => { $("msg").textContent = m; $("go").disabled = false; };
