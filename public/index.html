@@ -50,8 +50,8 @@ $("go").onclick = async () => {
         const j = await (await fetch("/status/"+r.id)).json();
         if (j.error) return stop("Error: "+j.error);
         $("bar").value = j.frame/j.total;
-        $("msg").textContent = "Frame "+j.frame+" / "+j.total+" · "+j.speed.toFixed(1)+" render fps";
-        if (j.done) { stop(""); $("msg").innerHTML = '<a style="color:#4f8cff" href="/video/'+r.id+'">Download MP4</a>'; return; }
+        $("msg").textContent = "Frame "+j.frame+" / "+j.total+" · "+j.speed.toFixed(1)+" render fps " + (j.note || "");
+        if (j.done) { stop(""); $("msg").innerHTML = '<video controls playsinline style="width:100%" src="/video/'+r.id+'"></video><a href="/video/'+r.id+'?dl=1"><button>Download MP4</button></a>'; return; }
       } catch { $("msg").textContent = "Reconnecting…"; }
       setTimeout(poll, 1500);
     };
