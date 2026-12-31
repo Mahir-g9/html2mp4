@@ -30,8 +30,8 @@ async function chunk(job, { html, width, height, fps }, from, to, file) {
   try {
     const page = await browser.newPage();
     await page.setViewport({ width, height });
-    await page.evaluateOnNewDocument(clock);
-    await page.setContent(html, { waitUntil:"networkidle0", timeout:90000 });
+    
+    await page.setContent(html.replace(/^(\s*<!DOCTYPE[^>]*>)?/i, m => m + "<script>(" + clock + ")()</script>"), { waitUntil:"networkidle0", timeout:90000 });
     const seek = await page.evaluate(() => typeof window.seek === "function");
     if (!seek) for (let i = 0; i < from; i++) await page.evaluate(t => window.__tick(t), i*1000/fps);
     ff = spawn(ffmpeg, ["-y","-f","image2pipe","-framerate",String(fps),"-i","-","-c:v","libx264","-preset","ultrafast","-threads","1","-pix_fmt","yuv420p",file], { stdio:["pipe","ignore","ignore"] });
@@ -53,13 +53,14 @@ async function chunk(job, { html, width, height, fps }, from, to, file) {
 
 async function render(job, opts) {
   const parts = [], list = job.file + ".txt", size = opts.fps * 2;
+  job.size = size;
   try {
     for (let from = 0; from < job.total; from += size) {
       const file = job.file + "." + parts.length + ".mp4";
       parts.push(file);
       for (let tries = 1; ; tries++) {
-        try { job.note = tries > 1 ? "retry " + tries + " of 3" : ""; await chunk(job, opts, from, Math.min(from+size, job.total), file); break; }
-        catch (e) { if (tries === 3) throw e; await new Promise(ok => setTimeout(ok, 3000)); }
+        try { job.note = tries > 1 ? "retry " + tries + " of 3: " + job.last : ""; await chunk(job, opts, from, Math.min(from+size, job.total), file); break; }
+        catch (e) { job.last = e.message; console.log(e.message); if (tries === 3) throw e; await new Promise(ok => setTimeout(ok, 3000)); }
       }
     }
     fs.writeFileSync(list, parts.map(f => "file '" + f + "'").join("\n"));

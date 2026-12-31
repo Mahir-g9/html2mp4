@@ -18,7 +18,7 @@ Video length (seconds)<input id="sec" type="number" min="1" max="60" value="5">
 Key (if you set one)<input id="key" type="password">
 <div id="info"></div>
 <button id="go">Render</button>
-<div id="load" hidden><progress id="bar" max="1" value="0"></progress><p id="msg"></p></div>
+<div id="load" hidden><div id="bar" style="display:flex;gap:2px;height:14px"></div><p id="msg"></p></div>
 <script>
 const $ = i => document.getElementById(i);
 let ratio = [9,16];
@@ -42,7 +42,7 @@ update();
 try { $("key").value = localStorage.getItem("key") || ""; } catch {}
 $("key").oninput = () => { try { localStorage.setItem("key", $("key").value); } catch {} };
 $("go").onclick = async () => {
-  $("go").disabled = true; $("load").hidden = false; $("msg").textContent = "Starting browser…"; $("bar").value = 0;
+  $("go").disabled = true; $("load").hidden = false; $("msg").textContent = "Starting browser…"; $("bar").innerHTML = "";
   const stop = m => { $("msg").textContent = m; $("go").disabled = false; };
   try {
     const r = await (await fetch("/render", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ ...settings(), html:$("html").value, key:$("key").value }) })).json();
@@ -51,7 +51,10 @@ $("go").onclick = async () => {
       try {
         const j = await (await fetch("/status/"+r.id)).json();
         if (j.error) return stop("Error: "+j.error);
-        $("bar").value = j.frame/j.total;
+        $("bar").innerHTML = Array.from({ length:Math.ceil(j.total/j.size) }, (_,i) => {
+          const len = Math.min(j.size, j.total-i*j.size), pct = Math.max(0, Math.min(1, (j.frame-i*j.size)/len))*100, col = "hsl("+(i*67%360)+",80%,55%)";
+          return '<div style="flex:'+len+';background:linear-gradient(90deg,'+col+' '+pct+'%,#333 '+pct+'%)"></div>';
+        }).join("");
         $("msg").textContent = "Frame "+j.frame+" / "+j.total+" · "+j.speed.toFixed(1)+" render fps " + (j.note || "");
         if (j.done) { stop(""); $("msg").innerHTML = '<video controls playsinline style="width:100%" src="/video/'+r.id+'"></video><a href="/video/'+r.id+'?dl=1"><button>Download MP4</button></a>'; return; }
       } catch { $("msg").textContent = "Reconnecting…"; }
